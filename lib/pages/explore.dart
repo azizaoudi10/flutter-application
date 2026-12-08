@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:day34/animation/FadeAnimation.dart';
+import 'package:day34/models/cart.dart';
 import 'package:day34/models/product.dart';
 import 'package:day34/pages/product_view.dart';
 import 'package:flutter/material.dart';
@@ -45,6 +46,12 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
     products();
 
     super.initState();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   void _listenToScrollChange() {
@@ -260,6 +267,7 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
     final String response = await rootBundle.loadString('assets/products.json');
     final data = await json.decode(response);
 
+    if (!mounted) return;
     setState(() {
       productList = data['products']
         .map((data) => Product.fromJson(data)).toList();
@@ -311,7 +319,7 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
                           borderRadius: BorderRadius.circular(50)
                         ),
                         onPressed: () {
-                          addToCartModal();
+                          addToCartModal(product);
                         },
                         padding: EdgeInsets.all(5),
                         child: Center(child: Icon(Icons.shopping_cart, color: Colors.white, size: 20,)),
@@ -529,7 +537,7 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
     );
   }
 
-  addToCartModal() {
+  addToCartModal(Product product) {
     return showModalBottomSheet(
       context: context, 
       transitionAnimationController: AnimationController(duration: Duration(milliseconds: 400), vsync: this),
@@ -609,6 +617,7 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
                 ),
                 SizedBox(height: 20,),
                 button('Add to Cart', () {
+                  cart.add(product);
                   Navigator.pop(context);
 
                   // Let's show a snackbar when an item is added to the cart
@@ -617,7 +626,7 @@ class _ExplorePageState extends State<ExplorePage> with TickerProviderStateMixin
                     duration: Duration(seconds: 5),
                     action: SnackBarAction(
                       label: 'Undo',
-                      onPressed: () {},
+                      onPressed: () => cart.removeOne(product),
                     ),
                   );
 

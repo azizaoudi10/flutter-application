@@ -1,12 +1,10 @@
-import 'dart:convert';
-
 import 'package:day34/animation/FadeAnimation.dart';
+import 'package:day34/models/cart.dart';
 import 'package:day34/models/product.dart';
 import 'package:day34/pages/payment.dart';
 import 'package:day34/pages/product_view.dart';
 import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 
 class CartPage extends StatefulWidget {
@@ -16,38 +14,10 @@ class CartPage extends StatefulWidget {
   _CartPageState createState() => _CartPageState();
 }
 
-class _CartPageState extends State<CartPage> with TickerProviderStateMixin {
-  late List<dynamic> cartItems = [];
-  List<int> cartItemCount = [1, 1, 1, 1];
-  int totalPrice = 0;
-
-  Future<void> fetchItems() async {
-    final String response = await rootBundle.loadString('assets/products.json');
-    final data = await json.decode(response);
-
-    cartItems = data['products']
-      .map((data) => Product.fromJson(data)).toList();      
-
-    sumTotal();
-  }
-
-  sumTotal() {
-    cartItems.forEach((item) {
-      totalPrice = item.price + totalPrice;
-    });
-  }
-
-  @override
-  void initState() {
-    // TODO: implement initState
-    super.initState();
-
-    fetchItems().whenComplete(() => setState(() {}));
-  }
-
+class _CartPageState extends State<CartPage> {
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return AnimatedBuilder(animation: cart, builder: (context, _) => Scaffold(
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.transparent,
@@ -59,40 +29,26 @@ class _CartPageState extends State<CartPage> with TickerProviderStateMixin {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 20),
             height: MediaQuery.of(context).size.height * 0.53,
-            child: cartItems.length > 0 ? FadeAnimation(1.4, 
-              AnimatedList(
-                scrollDirection: Axis.vertical,
-                initialItemCount: cartItems.length,
-                itemBuilder: (context, index, animation) {
-                  return Slidable(
-                    actionPane: SlidableDrawerActionPane(),
-                    secondaryActions: [
-                      MaterialButton(
-                        color: Colors.red.withOpacity(0.15),
-                        elevation: 0,
-                        height: 60,
-                        minWidth: 60,
-                        shape: CircleBorder(),
-                        child: Icon(Icons.delete, color: Colors.red, size: 30,),
-                        onPressed: () {
-                          setState(() {
-                            totalPrice = totalPrice - (int.parse(cartItems[index].price.toString()) * cartItemCount[index]);
-
-                            AnimatedList.of(context).removeItem(index, (context, animation) {
-                              return cartItem(cartItems[index], index, animation);
-                            });
-                            
-                            cartItems.removeAt(index);
-                            cartItemCount.removeAt(index);
-                          });
-                        },
-                      ),
-                    ],
-                    child: cartItem(cartItems[index], index, animation),
-                  );
-                }
+            child: cart.isEmpty ? Center(child: Text('Your cart is empty')) : FadeAnimation(1.4,
+              ListView(
+                children: cart.products.map((product) => Slidable(
+                  key: ValueKey(product.name),
+                  actionPane: SlidableDrawerActionPane(),
+                  secondaryActions: [
+                    MaterialButton(
+                      color: Colors.red.withOpacity(0.15),
+                      elevation: 0,
+                      height: 60,
+                      minWidth: 60,
+                      shape: CircleBorder(),
+                      child: Icon(Icons.delete, color: Colors.red, size: 30,),
+                      onPressed: () => cart.remove(product),
+                    ),
+                  ],
+                  child: cartItem(product),
+                )).toList(),
               ),
-            ) : Container(),
+            ),
           ),
           SizedBox(height: 30),
           FadeAnimation(1.2, 
@@ -102,7 +58,7 @@ class _CartPageState extends State<CartPage> with TickerProviderStateMixin {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: <Widget>[
                   Text('Shipping', style: TextStyle(fontSize: 20)),
-                  Text('\$5.99', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold))
+                  Text('\$${cart.shipping.toStringAsFixed(2)}', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold))
                 ],
               ),
             ),
@@ -122,7 +78,7 @@ class _CartPageState extends State<CartPage> with TickerProviderStateMixin {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
                 Text('Total', style: TextStyle(fontSize: 20)),
-                Text('\$${totalPrice + 5.99}', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold))
+                Text('\$${cart.total.toStringAsFixed(2)}', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold))
               ],
             ),
           )),
@@ -130,7 +86,7 @@ class _CartPageState extends State<CartPage> with TickerProviderStateMixin {
           FadeAnimation(1.4, Padding(
             padding: EdgeInsets.all(20.0),
             child: MaterialButton(
-              onPressed: () {
+              onPressed: cart.isEmpty ? null : () {
                 Navigator.push(context, MaterialPageRoute(builder: (context) => PaymentPage()));
               },
               height: 50,
@@ -146,21 +102,16 @@ class _CartPageState extends State<CartPage> with TickerProviderStateMixin {
             ),
           ))
         ]
-      )      
-    );
+      )
+    ));
   }
 
-  cartItem(Product product, int index, animation) {
+  Widget cartItem(Product product) {
     return GestureDetector(
       onTap: () {
         Navigator.push(context, MaterialPageRoute(builder: (context) => ProductViewPage(product: product)));
       },
-      child: SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(-1, 0),
-          end: Offset.zero
-        ).animate(animation),
-        child: Container(
+      child: Container(
           margin: EdgeInsets.only(bottom: 20),
           padding: EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
@@ -218,28 +169,16 @@ class _CartPageState extends State<CartPage> with TickerProviderStateMixin {
                   MaterialButton(
                     minWidth: 10,
                     padding: EdgeInsets.all(0),
-                    onPressed: () {
-                      setState(() {
-                        if (cartItemCount[index] > 1) {
-                          cartItemCount[index]--;
-                          totalPrice = totalPrice - product.price;
-                        }
-                      });
-                    },
+                    onPressed: () => cart.removeOne(product),
                     shape: CircleBorder(),
                     child: Icon(Icons.remove_circle_outline, color: Colors.grey.shade400, size: 30,),
                   ),
-                  Container(child: Center(child: Text(cartItemCount[index].toString(), style: TextStyle(fontSize: 20, color: Colors.grey.shade800),),),),
+                  Container(child: Center(child: Text(cart.countOf(product).toString(), style: TextStyle(fontSize: 20, color: Colors.grey.shade800),),),),
                   MaterialButton(
                     padding: EdgeInsets.all(0),
                     minWidth: 10,
                     splashColor: Colors.yellow[700],
-                    onPressed: () {
-                      setState(() {
-                        cartItemCount[index]++;
-                        totalPrice = totalPrice + product.price;
-                      });
-                    },
+                    onPressed: () => cart.add(product),
                     shape: CircleBorder(),
                     child: Icon(Icons.add_circle, size: 30,),
                   ),
@@ -248,7 +187,6 @@ class _CartPageState extends State<CartPage> with TickerProviderStateMixin {
             ]
           ),
         ),
-      ),
     );
   }
 }

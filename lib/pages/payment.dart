@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:day34/animation/FadeAnimation.dart';
+import 'package:day34/models/cart.dart';
 import 'package:day34/pages/payment_success.dart';
 import 'package:flutter/material.dart';
 
@@ -14,24 +15,24 @@ class PaymentPage extends StatefulWidget {
 class _PaymentPageState extends State<PaymentPage> {
   int activeCard = 0;
   bool _isLoading = false;
-  late Timer _timer;
+  Timer? _timer;
 
   pay() {
     setState(() {
       _isLoading = true;
     });
 
-    const oneSec = const Duration(seconds: 2);
-    _timer = new Timer.periodic(
-      oneSec,
-      (Timer timer) {
-        setState(() {
-          _isLoading = false;
-          timer.cancel();
-          Navigator.push(context, MaterialPageRoute(builder: (context) => PaymentSuccess()));
-        });
-      },
-    );
+    // Paiement simulé : aucune carte n'est débitée.
+    _timer = Timer(Duration(seconds: 2), () {
+      cart.clear();
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => PaymentSuccess()));
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
   }
 
   @override

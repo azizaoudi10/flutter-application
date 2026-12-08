@@ -1,3 +1,4 @@
+import 'package:day34/models/cart.dart';
 import 'package:day34/models/product.dart';
 import 'package:flutter/material.dart';
 
@@ -174,6 +175,7 @@ class _ProductViewPageState extends State<ProductViewPage> {
                     SizedBox(height: 20,),
                     MaterialButton(
                       onPressed: () {
+                        cart.add(widget.product);
                         Navigator.pop(context);
                       },
                       height: 50,

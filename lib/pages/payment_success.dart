@@ -1,5 +1,4 @@
 import 'package:day34/animation/FadeAnimation.dart';
-import 'package:day34/main.dart';
 import 'package:flutter/material.dart';
 
 class PaymentSuccess extends StatefulWidget {
@@ -31,7 +30,7 @@ class _PaymentSuccessState extends State<PaymentSuccess> {
             FadeAnimation(1.4, 
               MaterialButton(
                 onPressed: () {
-                  Navigator.push(context, MaterialPageRoute(builder: (context) => HomePage()));
+                  Navigator.popUntil(context, (route) => route.isFirst);
                 },
                 height: 50,
                 elevation: 0,
